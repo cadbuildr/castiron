@@ -332,3 +332,16 @@ def test_assembly_with_anchors_and_joints(tmp_path):
     assert len(m.parts) == 2
     for part in m.parts:
         assert part["volume"] == pytest.approx(1000.0, rel=1e-6)
+
+
+@pytest.mark.skipif(not hasattr(__import__("ironstream"), "compile_dag"),
+                    reason="needs ironstream with compile_dag")
+def test_native_and_python_walkers_agree(monkeypatch):
+    from castiron import compile_meshes
+
+    native = compile_meshes(_cube_dag(20.0))
+    monkeypatch.setenv("CASTIRON_PY_WALKER", "1")
+    python = compile_meshes(_cube_dag(20.0))
+    assert len(native) == len(python) == 1
+    assert native[0]["volume"] == pytest.approx(8000.0, rel=1e-6)
+    assert python[0]["volume"] == pytest.approx(native[0]["volume"], rel=1e-6)

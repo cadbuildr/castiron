@@ -25,6 +25,21 @@ manifest = compile(Cube(20), format="stl")
 print(manifest.files)   # ['.cadbuildr/build/<dag-hash>/cube.stl']
 ```
 
+### Which walker builds the geometry
+
+With an `ironstream` wheel that ships `compile_dag`, castiron hands the DAG to the
+kernel's own Rust walker (`ironstream-dag`, the same one the WASM build uses).
+It builds 115 of the 120 documentation examples, against 93 for the Python
+handlers in `nodes.py`. The Python handlers stay as the fallback:
+
+- when the wheel is older and has no `compile_dag`;
+- when the native walker raises, builds nothing, or lists node types it does not
+  implement;
+- when `CASTIRON_PY_WALKER=1` is set.
+
+STEP export tries the Python handlers first, because their solids keep analytic
+surfaces (real cylinders and cones) while the native walker's solids are faceted.
+
 `compile()` accepts a foundation `Part`/`Assembly` (or an already-serialized DAG
 dict from `foundation.dag_utils.show_dag`) and writes `stl`, `step`, or `json`
 (glTF-like mesh). Output is content-addressed by DAG hash, so a repeated build is

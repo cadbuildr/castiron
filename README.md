@@ -33,7 +33,8 @@ It builds 115 of the 120 documentation examples, against 93 for the Python
 handlers in `nodes.py`. The Python handlers stay as the fallback:
 
 - when the wheel is older and has no `compile_dag`;
-- when the native walker reports errors;
+- when the native walker raises, builds nothing, or lists node types it does not
+  implement;
 - when `CASTIRON_PY_WALKER=1` is set.
 
 STEP export tries the Python handlers first, because their solids keep analytic

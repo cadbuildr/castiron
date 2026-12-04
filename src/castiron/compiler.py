@@ -167,27 +167,32 @@ def _native_enabled() -> bool:
 
 
 def _native_parts(dag_dict: dict[str, Any]) -> tuple[list[PartResult], list[str]]:
+    """Run the native walker. Returns the parts and the node types it has no
+    implementation for (soft per-node errors, e.g. an approximated feature,
+    are not gaps: the native result is still the better one)."""
     r = ist.compile_dag(json.dumps(dag_dict))
     parts = [PartResult(p["name"] or "part", p["solid"]) for p in r["parts"]]
-    problems = [str(e) for e in r.get("errors", [])]
-    problems += [f"unsupported node type {t}" for t in r.get("unsupported", [])]
-    return parts, problems
+    return parts, [str(t) for t in r.get("unsupported", [])]
+
+
+def _python_parts(dag_dict: dict[str, Any]) -> list[PartResult]:
+    return _as_parts(Compiler(Dag.from_compiler_input(dag_dict)).run().result)
 
 
 def build_parts(dag_dict: dict[str, Any], prefer_native: bool = True) -> list[PartResult]:
     """Compile a serialized DAG to one solid per part.
 
-    Native walker first; fall back to the Python walker when the native one is
-    unavailable, raises, or reports errors/unsupported nodes. If the Python
-    walker then fails too, the native result is kept when it has geometry.
+    The native walker's result is used unless it is unavailable, raises, builds
+    nothing, or lists node types it does not implement — then the Python walker
+    runs, and if it fails too the native result (when it has geometry) is kept.
 
     ``prefer_native=False`` (used for STEP) tries the Python walker first: its
     solids keep analytic surface provenance (real cylinders/cones in STEP),
     while the native walker's solids are faceted.
     """
-    if not prefer_native:
+    if not prefer_native or not _native_enabled():
         try:
-            return _as_parts(Compiler(Dag.from_compiler_input(dag_dict)).run().result)
+            return _python_parts(dag_dict)
         except Exception:
             if not _native_enabled():
                 raise
@@ -196,23 +201,17 @@ def build_parts(dag_dict: dict[str, Any], prefer_native: bool = True) -> list[Pa
                 raise
             return parts
     native: list[PartResult] = []
-    native_err: Exception | None = None
-    if _native_enabled():
-        try:
-            native, problems = _native_parts(dag_dict)
-            if native and not problems:
-                return native
-            if problems:
-                native_err = RuntimeError("; ".join(problems))
-        except Exception as e:  # noqa: BLE001 - any native failure -> fallback
-            native_err = e
     try:
-        return _as_parts(Compiler(Dag.from_compiler_input(dag_dict)).run().result)
+        native, unsupported = _native_parts(dag_dict)
+        if native and not unsupported:
+            return native
+    except Exception:  # noqa: BLE001 - any native failure -> Python walker
+        pass
+    try:
+        return _python_parts(dag_dict)
     except Exception:
         if native:
             return native
-        if native_err is not None and not isinstance(native_err, RuntimeError):
-            raise native_err
         raise
 
 

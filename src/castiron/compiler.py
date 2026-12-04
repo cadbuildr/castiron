@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -152,6 +153,69 @@ def _as_parts(result: Any) -> list[PartResult]:
     )
 
 
+# --- native walker -----------------------------------------------------------
+#
+# ironstream >= 0.5 ships ``compile_dag``: the kernel's own Rust DAG walker
+# (ironstream-dag, shared with the WASM build). It covers far more node types
+# than the Python handlers in nodes.py, so it is the primary path; the Python
+# walker stays as the fallback for older wheels, for designs the native walker
+# reports errors on, and when ``CASTIRON_PY_WALKER=1`` forces it.
+
+
+def _native_enabled() -> bool:
+    return hasattr(ist, "compile_dag") and os.environ.get("CASTIRON_PY_WALKER", "") not in ("1", "true", "yes")
+
+
+def _native_parts(dag_dict: dict[str, Any]) -> tuple[list[PartResult], list[str]]:
+    r = ist.compile_dag(json.dumps(dag_dict))
+    parts = [PartResult(p["name"] or "part", p["solid"]) for p in r["parts"]]
+    problems = [str(e) for e in r.get("errors", [])]
+    problems += [f"unsupported node type {t}" for t in r.get("unsupported", [])]
+    return parts, problems
+
+
+def build_parts(dag_dict: dict[str, Any], prefer_native: bool = True) -> list[PartResult]:
+    """Compile a serialized DAG to one solid per part.
+
+    Native walker first; fall back to the Python walker when the native one is
+    unavailable, raises, or reports errors/unsupported nodes. If the Python
+    walker then fails too, the native result is kept when it has geometry.
+
+    ``prefer_native=False`` (used for STEP) tries the Python walker first: its
+    solids keep analytic surface provenance (real cylinders/cones in STEP),
+    while the native walker's solids are faceted.
+    """
+    if not prefer_native:
+        try:
+            return _as_parts(Compiler(Dag.from_compiler_input(dag_dict)).run().result)
+        except Exception:
+            if not _native_enabled():
+                raise
+            parts, _ = _native_parts(dag_dict)
+            if not parts:
+                raise
+            return parts
+    native: list[PartResult] = []
+    native_err: Exception | None = None
+    if _native_enabled():
+        try:
+            native, problems = _native_parts(dag_dict)
+            if native and not problems:
+                return native
+            if problems:
+                native_err = RuntimeError("; ".join(problems))
+        except Exception as e:  # noqa: BLE001 - any native failure -> fallback
+            native_err = e
+    try:
+        return _as_parts(Compiler(Dag.from_compiler_input(dag_dict)).run().result)
+    except Exception:
+        if native:
+            return native
+        if native_err is not None and not isinstance(native_err, RuntimeError):
+            raise native_err
+        raise
+
+
 def _write_solid(solid: "ist.Solid", fmt: str, path: Path, name: str) -> None:
     mesh = solid.mesh()
     if fmt == "stl":
@@ -208,9 +272,7 @@ def compile_meshes(obj: Any) -> list[dict[str, Any]]:
     ``triangles`` buffers, ready for a renderer. This is what the browser
     playground uses (pyodide -> three.js).
     """
-    dag_dict = _to_dag_dict(obj)
-    dag = Dag.from_compiler_input(dag_dict)
-    parts = _as_parts(Compiler(dag).run().result)
+    parts = build_parts(_to_dag_dict(obj))
     if not parts:
         raise NothingToBuildError("design produced no solid geometry")
     out: list[dict[str, Any]] = []
@@ -248,7 +310,6 @@ def compile(
 
     dag_dict = _to_dag_dict(obj)
     dag = Dag.from_compiler_input(dag_dict)
-    compiler = Compiler(dag).run()
 
     dag_hash = _dag_hash(dag_dict)
     base = Path(out_dir) / dag_hash[:16]
@@ -263,9 +324,10 @@ def compile(
     )
 
     if format == "dxf":
-        return _compile_dxf(compiler, dag, base, name, manifest)
+        # 2D drawing extraction reads the Python walker's sketch store.
+        return _compile_dxf(Compiler(dag).run(), dag, base, name, manifest)
 
-    parts = _as_parts(compiler.result)
+    parts = build_parts(dag_dict, prefer_native=format != "step")
     if not parts:
         raise NothingToBuildError("design produced no solid geometry to export")
 

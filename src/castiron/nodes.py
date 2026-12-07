@@ -382,15 +382,75 @@ def _extrusion(ctx, node):
             raise UnsupportedNodeError("extrusion region had no usable loops")
         return OpResult(_concat_solids(solids), cut)
 
-    outer, holes = shapes[0], shapes[1:]
-    # A tapered extrusion of a single loop drafts the walls (a cone when the
-    # profile is a circle). Holes + taper is a rarer case left to the straight
-    # path for now.
-    if taper and not holes:
-        return OpResult(_tapered_extrude(placement, outer, start, end, taper), cut)
+    # A list of profiles extrudes each profile on its own and unions the
+    # prisms, like the reference kernel (one solid per shape). It is NOT
+    # "first loop = outer, the rest = holes": a plate cut with four circles in
+    # one Extrusion must remove four cylinders, not one.
+    loops = [l for l in shapes if not isinstance(l, Loops) and len(l) >= 3]
+    loops = [l for l in loops if _polyline_area(l) > 1e-9]
+    if not loops:
+        raise UnsupportedNodeError("extrusion had no usable profile")
+    if taper:
+        # each profile drafts about its own centroid (a cone for a circle)
+        solids = [_tapered_extrude(placement, l, start, end, taper) for l in loops]
+        return OpResult(_union_solids(solids), cut)
+    if len(loops) == 1:
+        return OpResult(_extrude_region(placement, loops[0], [], start, end), cut)
+    if _pairwise_separate(loops):
+        # disjoint profiles (the common case: a hole pattern): no boolean
+        solids = [_extrude_region(placement, l, [], start, end) for l in loops]
+        return OpResult(_concat_solids(solids), cut)
+    if _has_shapely():
+        # touching / overlapping / nested profiles: union them in 2D first
+        regions = _disjoint_regions([(l, []) for l in loops])
+        solids = [_extrude_region(placement, o, h, start, end) for o, h in regions]
+        solids = [s for s in solids if abs(s.volume()) > 1e-6]
+        return OpResult(_concat_solids(solids), cut)
+    solids = [_extrude_region(placement, l, [], start, end) for l in loops]
+    return OpResult(_union_solids(solids), cut)
 
-    solid = _extrude_region(placement, outer, holes, start, end)
-    return OpResult(solid, cut)
+
+def _has_shapely():
+    try:
+        import shapely  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _loop_bbox(loop):
+    xs = [p[0] for p in loop]
+    ys = [p[1] for p in loop]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _pairwise_separate(loops, eps=1e-9):
+    """True when no two loops' 2D bounding boxes touch or overlap, so their
+    prisms are disjoint and can be concatenated without a boolean."""
+    boxes = [_loop_bbox(l) for l in loops]
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if a[0] <= b[2] + eps and b[0] <= a[2] + eps and a[1] <= b[3] + eps and b[1] <= a[3] + eps:
+                return False
+    return True
+
+
+def _union_solids(solids):
+    """3D union of prisms that may overlap (fallback without shapely)."""
+    if len(solids) == 1:
+        return solids[0]
+    if _pairwise_disjoint_solids(solids):
+        return _concat_solids(solids)
+    return ist.fuse_all(solids)
+
+
+def _pairwise_disjoint_solids(solids, eps=1e-9):
+    boxes = [_bbox(s) for s in solids]
+    for i, (alo, ahi) in enumerate(boxes):
+        for blo, bhi in boxes[i + 1:]:
+            if all(alo[k] <= bhi[k] + eps and blo[k] <= ahi[k] + eps for k in range(3)):
+                return False
+    return True
 
 
 def _bbox(solid):

@@ -25,6 +25,63 @@ manifest = compile(Cube(20), format="stl")
 print(manifest.files)   # ['.cadbuildr/build/<dag-hash>/cube.stl']
 ```
 
+### Building again and again: `build`
+
+`compile` writes files for one DAG. `build` is for a script you edit and rerun,
+a viewer or a test suite: it returns placed part meshes and keeps what the
+kernel built, in the process and in a cache on disk.
+
+```python
+from castiron import build
+
+result = build(MyAssembly())
+result.stl()         # bytes, world coordinates
+result.instances     # [{"node_id", "name", "mesh", "transform"}, ...]
+result.mesh(0)       # one distinct shape, in the part's own coordinates
+result.stats         # parts_built, parts_cached, parts_from_disk, ops_built, timings
+result.rev           # the model's revision id ("ck1:..."), as the viewer computes it
+result.source        # "handle", "json" or "identity": how the model reached the kernel
+```
+
+| Change since the last build | Kernel work |
+|---|---|
+| None (same or another process) | none |
+| 1,000 identical parts | one part built, 999 placed |
+| A part moved | none |
+| One feature of one part edited | that part rebuilt |
+
+How the model reaches the kernel depends on the Foundation that is installed.
+A Foundation with its Rust core hands its DAG over in memory
+(`cadbuildr.foundation.handoff.dag_handle`): no JSON text is written or parsed,
+and a model that was built before is answered from its identity without being
+handed over at all. Any other Foundation, and a serialized DAG (`show_dag`
+output or its JSON text), travel as JSON to the same kernel and cache.
+
+The cache is in `$CADBUILDR_GEOMETRY_CACHE`, else `~/.cache/cadbuildr/geometry`;
+`CADBUILDR_GEOMETRY_CACHE=off` (or `build(obj, cache=False)`) keeps it in
+memory. Nothing has to be cleared after an upgrade: the cache is keyed by the
+kernel build and the tessellation settings. A cache directory that cannot be
+used gives one `RuntimeWarning` and a build without it. A model with features
+the kernel could not build is never cached: `result.errors` lists them at
+every build. `build` needs a `cadbuildr-ironstream`
+that has `Session` and always uses the kernel's own walker; `castiron.session`
+also has `step(obj)` (STEP text, always built from scratch).
+
+### Which walker builds the geometry
+
+With an `ironstream` wheel that ships `compile_dag`, castiron hands the DAG to the
+kernel's own Rust walker (`ironstream-dag`, the same one the WASM build uses).
+It builds 115 of the 120 documentation examples, against 93 for the Python
+handlers in `nodes.py`. The Python handlers stay as the fallback:
+
+- when the wheel is older and has no `compile_dag`;
+- when the native walker raises, builds nothing, or lists node types it does not
+  implement;
+- when `CASTIRON_PY_WALKER=1` is set.
+
+STEP export tries the Python handlers first, because their solids keep analytic
+surfaces (real cylinders and cones) while the native walker's solids are faceted.
+
 `compile()` accepts a foundation `Part`/`Assembly` (or an already-serialized DAG
 dict from `foundation.dag_utils.show_dag`) and writes `stl`, `step`, or `json`
 (glTF-like mesh). Output is content-addressed by DAG hash, so a repeated build is

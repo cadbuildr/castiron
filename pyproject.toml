@@ -26,3 +26,9 @@ svg = ["shapely", "matplotlib"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/castiron"]
+
+# The playground in docs/ is published as it is at
+# https://cadbuildr--castiron.cadbuildr.io by the CADbuildr site host
+# (and on GitHub Pages by .github/workflows/pages.yml).
+[tool.cadbuildr.project.site]
+dir = "docs"

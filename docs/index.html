@@ -255,9 +255,12 @@ async function ensureRuntime() {
       status.textContent = "installing foundation + ironstream (wasm) + castiron…";
       const IRONSTREAM_WHL = resolveAsset("wheels/cadbuildr_ironstream-0.1.0-cp39-abi3-pyemscripten_2025_0_wasm32.whl");
       const CASTIRON_WHL = resolveAsset("wheels/cadbuildr_castiron-0.1.0-py3-none-any.whl");
+      // Foundation 0.4+ has a compiled core, so PyPI has no wheel a browser can
+      // install. Each release is also built for Pyodide (wasm) and hosted here.
+      const FOUNDATION_WHL = "https://storage.googleapis.com/cadbuildr-pyodide-wheels/cadbuildr-foundation/cadbuildr_foundation-0.4.2-cp39-abi3-emscripten_4_0_9_wasm32.whl";
       await py.runPythonAsync(`
 import micropip
-await micropip.install("cadbuildr-foundation==0.2.12", deps=False)
+await micropip.install("${FOUNDATION_WHL}", deps=False)
 await micropip.install("svg.path")
 await micropip.install("${IRONSTREAM_WHL}")
 await micropip.install("${CASTIRON_WHL}", deps=False)

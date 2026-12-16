@@ -1,0 +1,9 @@
+# Scroll tour of the castiron pawn example on the Hub and cadbuildr.io. Beats name parts, never coordinates.
+version: 1
+entry: pawn
+title: castiron
+beats:
+  - orbit: { turns: 0.75, from: iso }
+    title: A chess pawn
+    caption: A profile of lines and arcs, turned on a lathe.
+  - focus: { parts: [pawn], from: front, zoom: 1.2 }

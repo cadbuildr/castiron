@@ -7,3 +7,4 @@ beats:
     title: A chess pawn
     caption: A profile of lines and arcs, turned on a lathe.
   - focus: { parts: [pawn], from: front, zoom: 1.2 }
+    caption: "castiron compiles the Foundation design in-process on the IronStream kernel: no server, no network."

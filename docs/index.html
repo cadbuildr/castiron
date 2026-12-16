@@ -35,6 +35,12 @@
   nav .links { display: flex; gap: 1.2rem; font-size: .82rem; }
   nav .links a { color: var(--muted); }
   nav .links a:hover { color: var(--ember); }
+  @media (max-width: 640px) {
+    nav { flex-wrap: wrap; gap: .5rem 1rem; padding: .7rem 1rem; }
+    nav .brand small { display: block; margin: .2rem 0 0; }
+    nav .links { flex-wrap: wrap; gap: .4rem 1rem; }
+    .chips { padding: .6rem 1rem; }
+  }
 
   .chips {
     display: flex; gap: .4rem; flex-wrap: wrap; align-items: center;
@@ -119,7 +125,7 @@
   </div>
   <div class="right">
     <canvas id="viewer"></canvas>
-    <div class="first-hint" id="hint">Pick an example, edit the code, hit <b>&nbsp;Build&nbsp;</b> — the mesh you'll see is computed right here by the IronStream kernel (Rust → WebAssembly), driven by real CADbuildr foundation Python.</div>
+    <div class="first-hint" id="hint"><span>Pick an example, edit the code, hit <b>Build</b> — the mesh you'll see is computed right here by the IronStream kernel (Rust → WebAssembly), driven by real CADbuildr foundation Python.</span></div>
     <div class="viewer-meta"><span id="meta"></span><span id="engine"></span></div>
   </div>
 </main>

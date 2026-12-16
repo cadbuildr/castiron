@@ -1,14 +1,26 @@
 # castiron
 
-Compile a [CADbuildr foundation](https://github.com/cadbuildr) design into
-geometry by *casting* its DAG into [IronStream](https://github.com/cadbuildr/ironstream)
-solids via the [`ironstream`](https://github.com/cadbuildr/ironstream-python)
-Python binding.
+Compile a [CADbuildr Foundation](https://github.com/cadbuildr/foundation)
+design into geometry in-process, on the
+[IronStream](https://github.com/cadbuildr/ironstream) kernel (Rust, through its
+[Python binding](https://github.com/cadbuildr/ironstream-python)). It is the
+offline counterpart to Foundation's `show()`: no broker, no network, no
+kernel-api, and a mesh or an STL file comes back.
 
-`castiron` is the **end-to-end Python path**: foundation (Python) →
-`compile()` → IronStream kernel (Rust, via the Python binding) → a file on disk.
-It is the offline, in-process counterpart to foundation's `show()` — no broker,
-no network, no kernel-api.
+![A chess pawn built by castiron in the browser playground](preview.png)
+
+- Playground: <https://cadbuildr--castiron.cadbuildr.io> (edit a design, press
+  Build, and IronStream meshes it in your browser)
+- Hub: <https://hub.cadbuildr.com/projects/cadbuildr/castiron>
+- PyPI: [`cadbuildr-castiron`](https://pypi.org/project/cadbuildr-castiron/)
+
+## Install
+
+```bash
+pip install cadbuildr-castiron
+```
+
+## Quickstart
 
 ```python
 from cadbuildr.foundation import Part, Sketch, Point, Line, Polygon, Extrusion
@@ -27,7 +39,7 @@ print(manifest.files)   # ['.cadbuildr/build/<dag-hash>/cube.stl']
 
 ### Building again and again: `build`
 
-`compile` writes files for one DAG. `build` is for a script you edit and rerun,
+`compile` writes files for one design. `build` is for a script you edit and rerun,
 a viewer or a test suite: it returns placed part meshes and keeps what the
 kernel built, in the process and in a cache on disk.
 
@@ -105,7 +117,7 @@ Two pieces (see `src/castiron/`):
 
 Adding a node type = writing one handler and registering it in `HANDLERS`.
 
-## Status
+## Coverage
 
 **OCCT parity.** On the kernel_compare benchmark (every buildable design in the
 CADbuildr corpus: stdlib catalog, Prusa i3, Sesame robot, LEGO, playground,

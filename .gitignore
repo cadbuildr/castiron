@@ -4,5 +4,7 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-.cadbuildr/
+.cadbuildr/*
+!.cadbuildr/template.yaml
+!.cadbuildr/skills/
 .pytest_cache/

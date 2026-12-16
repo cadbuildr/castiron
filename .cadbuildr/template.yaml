@@ -1,0 +1,19 @@
+# How this library's Hub page is set up (docs: project templates).
+# The template is picked in pyproject.toml: library.
+
+# The 3D views: Foundation doc examples that castiron compiles on
+# IronStream. Each file in examples/ builds one part and calls show(); the
+# site builds the same files into its model list.
+models:
+  pawn: { title: Chess pawn, file: examples/pawn.py, description: "Arcs and a lathe" }
+  boolean: { title: Boolean, file: examples/boolean.py, description: "A cube with side cylinders (CSG booleans)" }
+  bracket: { title: Sheet-metal bracket, file: examples/bracket.py, description: "Base and edge flange" }
+  loft: { title: Loft, file: examples/loft.py }
+  sweep: { title: Sweep, file: examples/sweep.py, description: "A profile along a spline" }
+  star: { title: Star, file: examples/star.py }
+
+guidance: |
+  castiron compiles a Foundation design's DAG on the IronStream kernel
+  in-process (src/castiron). examples/ holds doc examples for the 3D tab and
+  the site; docs/ is the browser playground (docs/examples.js is generated
+  by docs/gen_examples.py). Run tests/ before a release.

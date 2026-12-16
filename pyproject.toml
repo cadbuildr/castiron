@@ -35,8 +35,14 @@ packages = ["src/castiron"]
 # The playground in docs/ is published as it is at
 # https://cadbuildr--castiron.cadbuildr.io by the CADbuildr site host
 # (and on GitHub Pages by .github/workflows/pages.yml).
+[tool.cadbuildr.project]
+template = "library"
+
+# .github/workflows/pages.yml pushes docs/ plus the example models to the
+# gh-pages branch; the CADbuildr site host publishes it.
 [tool.cadbuildr.project.site]
-dir = "docs"
+dir = "."
+branch = "gh-pages"
 
 [tool.cadbuildr.hub]
 description = "Compile CADbuildr Foundation designs on the IronStream kernel, in-process: no broker, no network. Try it in the browser playground."

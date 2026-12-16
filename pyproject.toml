@@ -7,7 +7,7 @@ name = "cadbuildr-castiron"
 version = "0.5.0"
 description = "Compile CADbuildr Foundation designs into meshes and STL files in-process, on the IronStream kernel."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"  # cadbuildr-foundation needs 3.10+
 license = { text = "MIT" }
 authors = [{ name = "CADbuildr" }]
 

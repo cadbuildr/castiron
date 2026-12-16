@@ -8,3 +8,6 @@ build/
 !.cadbuildr/template.yaml
 !.cadbuildr/skills/
 .pytest_cache/
+
+# CADbuildr Prototype app: per-folder Python environment
+.cadbuildr_code/

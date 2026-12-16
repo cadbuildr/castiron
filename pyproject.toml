@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cadbuildr-castiron"
 version = "0.5.0"
-description = "castiron — compile a CADbuildr foundation DAG into geometry via the IronStream Python binding"
+description = "Compile CADbuildr Foundation designs into meshes and STL files in-process, on the IronStream kernel."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -24,6 +24,11 @@ test = ["pytest"]
 # matplotlib renders <text> elements to glyph outlines.
 svg = ["shapely", "matplotlib"]
 
+[project.urls]
+Homepage = "https://cadbuildr--castiron.cadbuildr.io"
+Source = "https://github.com/cadbuildr/castiron"
+Hub = "https://hub.cadbuildr.com/projects/cadbuildr/castiron"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/castiron"]
 
@@ -32,3 +37,7 @@ packages = ["src/castiron"]
 # (and on GitHub Pages by .github/workflows/pages.yml).
 [tool.cadbuildr.project.site]
 dir = "docs"
+
+[tool.cadbuildr.hub]
+description = "Compile CADbuildr Foundation designs on the IronStream kernel, in-process: no broker, no network. Try it in the browser playground."
+preview = "preview.png"
